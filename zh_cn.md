@@ -3,8 +3,8 @@ ElementEndow 是一个为Minecraft添加元素属性和反应系统的模组。�
 
 可以在config/element_endow_elements.properties文件中自行添加和修改元素
 
-# Element Endow Configuration
-# Add elements in format: modid:element_name
+Element Endow Configuration
+Add elements in format: modid:element_name
 elements=
 
 
