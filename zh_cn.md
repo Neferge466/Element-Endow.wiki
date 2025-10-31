@@ -7,242 +7,461 @@ Element Endow Configuration
 Add elements in format: modid:element_name
 elements=
 
-
-
 添加注册的元素会自动注册对应的attribute，在游戏中使用/attribute指令即可查询。
 
 模组为玩家和livingentity实体自动添加上注册的元素attributes。可以随意对这些实体的相关attributes进行修改测试。
 
+***
 
 
-添加了元素属性的交互，即“元素反应”：Element Reaction。
+# 核心系统组成
 
-“元素反应拥有两种类型”：internal和induced，即内部反应和诱发反应，正如它们的作用效果不同，其对应的数据包写法也不同。
+## 元素系统 (IElementSystem)
+核心管理系统，负责元素注册、属性管理和子系统协调。
 
+## 反应系统 (IElementReactionSystem)
+处理元素间的反应效果。
 
+## 组合系统 (IElementCombinationSystem)
+管理元素组合产生的持续效果。
 
-internal：
+## 挂载系统 (IElementMountSystem)
+处理临时元素附着效果。
 
-当玩家同时激活多个元素时触发
+---
 
-每20游戏刻（1秒）自动检测一次
 
-提供持续的增益或状态效果
+---
 
-实际效果示例：
+# 📦 数据包字段详解
 
-同时激活火+雷电元素：获得速度和力量加成
+## 1. 反应数据包 (reactions)
 
-同时激活水+冰元素：获得抗性和水下呼吸
+**文件位置**: `data/element_endow/reactions/*.json
 
-同时激活土+自然元素：获得生命恢复和吸收效果
-
-
-
-induced：
-
-当玩家攻击拥有特定元素的目标时触发
-
-基于攻击者的元素和目标元素的组合
-
-立即产生效果
-
-实际效果示例：
-
-火元素攻击冰元素目标：倍率伤害 + 减速效果
-
-水元素攻击雷电元素目标：倍率伤害 + 恶心效果
-
-土元素攻击风元素目标：倍率伤害 + 悬浮效果
-
-
-
-所能使用的效果均为mobeffect，倍率伤害则来自数据包中rate字段的值与元素属性的值运算得出。
-
-
-
-在internal中倍率被用于影响效果强度，倍率 = (元素1值 + 元素2值 + ...) / 元素数量 × rate。
-
-在induced中rate含有两个值，前者为攻击倍率，后者为防御倍率。最终伤害 = 原始伤害 × 伤害倍率 / 防御倍率。
-
-可以通过这两种不同类型的reaction写出元素反应或者元素克制（倍率伤害）
-
-
-
-施加效果拥有两种模式：1.afflict，即对目标施加mobeffect，攻击击中时触发。2.empower，，即对自身施加mobeffect，满足条件时触发。
-
-
-
-下列是数据包字段解析和实例
-
-根级字段
-
-字段名         类型    必需               描述                                              示例
-
-key             String    对       反应配置的唯一标识符                 "elemental_synergy"
-
-type           String    对       反应类型 (INTERNAL/INDUCED)        "INTERNAL"
-
-reactions    Array    对        反应条目数组    [...]
-
-
-
-反应条目字段
-
-匹配条件字段
-
-字段名              类型        适用类型                      描述                                  示例
-
-match             Array       INTERNAL      需要同时激活的元素列表       ["fire", "lightning"]
-
-two_match     Array       INDUCED       攻击者和目标的元素组合        ["fire", "ice"]
-
-
-
-效果强度字段
-
-字段名             类型          适用类型                         描述                                   示例
-
-rate             Number       INTERNAL      反应倍率（基于元素平均值）              0.15
-
-rate                Array         INDUCED       伤害倍率和防御倍率 [伤害, 防御]       [1.5, 0.8]
-
-
-
-效果字段 (effect)
-
-字段名             类型              描述                               结构说明
-
-afflict              Array    对目标施加的负面效果         效果实例数组
-
-empower        Array    对施法者施加的增益效果     效果实例数组
-
-
-
-效果实例结构
-
-每个效果实例由4个参数组成：
-
-["效果ID", 持续时间, 等级, 是否显示粒子]、
-
-内部反应示例：
-
+```json
 {
-  "key": "elemental_synergy",
-  "type": "INTERNAL",
-  "reactions": [
-    {
-      "match": ["element_endow:fire", "element_endow:lightning"],
-      "rate": 0.15,
-      "effect": {
-        "afflict": [],
-        "empower": [
-          ["minecraft:speed", 100, 1, true],
-          ["minecraft:strength", 100, 0, true]
-        ]
-      }
+  "id": "fire_water_reaction",
+  "elementA": "element_endow:fire",
+  "elementB": "element_endow:water", 
+  "priority": 1,
+  "conditions": {
+    "attackerConditions": {
+      "biome": "minecraft:desert",
+      "elements": [
+        {"element": "element_endow:fire", "min_value": 10.0}
+      ]
+    },
+    "targetConditions": {
+      "health": {"max": 0.5}
     }
-  ]
+  },
+  "attackEntry": {
+    "damageMultiplier": 1.5,
+    "extraDamage": 5.0,
+    "targetEffects": [
+      {
+        "effect": "minecraft:slowness",
+        "duration": 100,
+        "amplifier": 1,
+        "showParticles": true
+      }
+    ],
+    "targetAttributeModifiers": [
+      {
+        "attribute": "minecraft:generic.movement_speed",
+        "operation": "multiply_total",
+        "value": -0.3,
+        "name": "steam_slowdown",
+        "uuid": "optional-uuid",
+        "duration": 200
+      }
+    ]
+  },
+  "mountData": {
+    "elementId": "element_endow:steam",
+    "amount": 15.0,
+    "duration": 300,
+    "probability": 0.8
+  },
+  "advancedMountData": {
+    "elementId": "element_endow:steam",
+    "baseAmount": 10.0,
+    "baseDuration": 200,
+    "probability": 1.0,
+    "stackBehavior": "add",
+    "maxStacks": 3,
+    "scaling": {
+      "type": "linear",
+      "factor": 0.5,
+      "basedOn": "stacks"
+    },
+    "decay": {
+      "type": "linear", 
+      "rate": 0.01,
+      "decayStart": 100
+    }
+  }
 }
-游戏内效果：
+```
 
-当玩家同时拥有火和雷电元素时
+|字段 | 解析|
+|:----:|:----:|
+|  id  |   反应唯一标识符  |
+|  elementA/elementB |   参与反应的两种元素ID  |
+|  priority |   优先级，数值高的优先处理  |
+|  conditions  |   触发条件  |
+|  attackerConditions  |   攻击者条件  |
+|  targetConditions  |   目标条件  |
+|  attackEntry/defenseEntry  |   攻击/防御效果  |
+|  ...  |   伤害乘数、额外伤害、伤害减免|
+|  ...  |   目标/自身状态效果  |
+|  ...  |   属性修饰符应用  |
+|  mountData  |   基础挂载效果  |
+|  targetConditions  |   高级挂载效果  |
 
-每5秒获得速度Ⅱ（100刻）和力量Ⅰ（100刻）效果
 
-效果强度基于火和雷电元素的平均值 × 0.15
+## 2. 组合数据包 (combinations)
+
+**文件位置**: `data/element_endow/combinations/*.json
 
 
-
-诱发反应示例：
-
+```json
 {
-  "key": "elemental_combat", 
-  "type": "INDUCED",
-  "reactions": [
+  "id": "fire_aura",
+  "requiredElements": ["element_endow:fire", "element_endow:heat"],
+  "forbiddenElements": ["element_endow:water", "element_endow:ice"],
+  "minValues": {
+    "element_endow:fire": 20.0,
+    "element_endow:heat": 15.0
+  },
+  "conditions": {
+    "dimension": "minecraft:the_nether",
+    "time": "day"
+  },
+  "attributeEffects": [
     {
-      "two_match": ["element_endow:fire", "element_endow:ice"],
-      "rate": [1.5, 0.8],
-      "effect": {
-        "afflict": [
-          ["minecraft:slowness", 60, 1, true],
-          ["minecraft:weakness", 60, 0, true]
-        ],
-        "empower": [
-          ["minecraft:fire_resistance", 100, 0, true]
-        ]
-      }
+      "attribute": "minecraft:generic.attack_damage",
+      "value": 3.0,
+      "operation": "add"
     }
-  ]
+  ],
+  "statusEffects": [
+    {
+      "effect": "minecraft:fire_resistance", 
+      "duration": 100,
+      "amplifier": 0,
+      "showParticles": true
+    }
+  ],
+  "attackTrigger": {
+    "damageMultiplier": 1.2,
+    "probability": 0.5,
+    "targetEffects": [
+      {
+        "effect": "minecraft:fire",
+        "duration": 60,
+        "amplifier": 0
+      }
+    ],
+    "mountApplications": [
+      {
+        "elementId": "element_endow:ember",
+        "amount": 5.0,
+        "duration": 100,
+        "probability": 0.3
+      }
+    ]
+  }
 }
-游戏内效果：
+```
 
-当火元素玩家攻击冰元素目标时
+|字段 | 解析|
+|:----:|:----:|
+|  requiredElements  |   必须拥有的元素列表  |
+|  forbiddenElements |   不能拥有的元素列表  |
+|  minValues |   元素最低值要求  |
+|  conditions  |   激活条件（同反应条件）  |
+|  attributeEffects  |    持续属性加成  |
+|  statusEffects  |   持续状态效果  |
+|  attackTrigger/defenseTrigger |   触发效果  |
 
-伤害 ×1.5倍，目标防御 ×0.8倍
-
-目标获得缓慢Ⅱ和虚弱Ⅰ效果（3秒）
-
-攻击者获得防火效果（5秒）
 
 
+## 3. 生物绑定数据包 (entity_bindings)
 
-主要接口和方法
-1. 元素系统
-元素系统负责管理元素的注册和实体元素值的操作。
+**文件位置**: `data/element_endow/entity_bindings/*.json
 
-ElementSystemAPI: 元素系统的主入口。
 
-getElementSystem(): 返回 IElementSystem 实例。
+```json
+{
+  {
+  "entityType": "minecraft:blaze",
+  "elements": {
+    "element_endow:fire": 50.0,
+    "element_endow:heat": 30.0
+  },
+  "persistent": true,
+  "priority": 0,
+  "conditions": {
+    "dimension": "minecraft:the_nether",
+    "difficulty": "hard"
+  }
+}
+```
 
-getReactionManager(): 返回 IReactionManager 实例。
+|字段 | 解析|
+|:----:|:----:|
+|  entityType  |   生物类型ID  |
+|  elements |   元素初始值映射  |
+|  persistent |   是否持久化  |
+|  priority  |   绑定优先级  |
+|  conditions  |    应用条件  |
 
-IElementSystem: 元素系统的核心接口。
 
-registerElement(String elementId, String displayName, double defaultValue, double minValue, double maxValue): 注册新元素。成功返回 true。
+***
 
-getElementValue(LivingEntity entity, String elementId): 获取实体上指定元素的值。
 
-setElementBaseValue(LivingEntity entity, String elementId, double value): 设置实体上元素的基值（会在最小/最大值之间钳制）。
+# 开发者接口和方法
 
-hasElementAttribute(LivingEntity entity, String elementId): 检查实体是否拥有指定的元素属性。
 
-getRegisteredElements(): 返回所有已注册元素ID的集合。
+##1. API入口点
 
-2. 反应系统
-反应系统处理内部反应和诱发反应。
+```Java
+// 初始化系统（必须在模组初始化时调用）
+ElementSystemAPI.initialize(elementSystem);
 
-IReactionManager: 反应系统的核心接口。
+// 获取各系统实例
+IElementSystem elementSystem = ElementSystemAPI.getElementSystem();
+IElementReactionSystem reactionSystem = ElementSystemAPI.getReactionSystem(); 
+IElementCombinationSystem combinationSystem = ElementSystemAPI.getCombinationSystem();
+IElementMountSystem mountSystem = ElementSystemAPI.getMountSystem();
 
-processInternalReaction(Player player, List<String> activeElements): 为具有给定活跃元素的玩家处理内部反应。返回 IReactionResult 列表。
+// 重载数据
+ElementSystemAPI.reloadAllData();
 
-processInducedReaction(Player attacker, LivingEntity target, String attackingElement): 处理当带有元素的攻击者攻击目标时的诱发反应。返回 IReactionResult 列表。
+```
 
-registerReactionHandler(IReactionHandler handler): 注册自定义反应处理器。
+##2. 元素系统接口
+###元素管理
+```Java
+// 注册新元素
+elementSystem.registerElement("mymod:lightning", "Lightning", 0.0, 0.0, 100.0);
 
-IReactionHandler: 自定义反应处理器的接口。
+// 元素状态管理
+elementSystem.disableElement("mymod:lightning");
+elementSystem.enableElement("mymod:lightning");
 
-canHandleInternal(Player player, List<String> activeElements): 检查处理器是否能处理给定活跃元素的内部反应。
+// 查询元素
+Collection<String> elements = elementSystem.getEnabledElements();
+boolean isManaged = elementSystem.isElementManaged("mymod:lightning");
+```
+###实体元素操作
+```Java
+// 设置/获取元素值
+elementSystem.setElementValue(entity, "mymod:lightning", 25.0);
+double value = elementSystem.getElementValue(entity, "mymod:lightning");
+boolean hasElement = elementSystem.hasElement(entity, "mymod:lightning");
+```
+###属性系统
+```Java
+// 属性操作
+Optional<Attribute> attribute = elementSystem.getAttributeById("mymod:lightning");
+double attrValue = elementSystem.getAttributeValue(entity, "mymod:lightning");
 
-processInternalReaction(Player player, List<String> activeElements): 处理内部反应并返回 IReactionResult 列表。
+// 属性修饰符
+AttributeModifier modifier = new AttributeModifier(
+    UUID.randomUUID(), "custom_modifier", 10.0, AttributeModifier.Operation.ADDITION
+);
+elementSystem.applyTimedAttributeModifier(entity, "mymod:lightning", modifier, 200);
+```
 
-canHandleInduced(Player attacker, LivingEntity target, String attackingElement): 检查处理器是否能处理给定情境下的诱发反应。
 
-processInducedReaction(Player attacker, LivingEntity target, String attackingElement): 处理诱发反应并返回 IReactionResult 列表。
+##3. 反应系统接口
+```Java
+// 处理攻击/防御反应
+ReactionResult attackResult = reactionSystem.processAttackReaction(attacker, target, baseDamage);
+ReactionResult defenseResult = reactionSystem.processDefenseReaction(attacker, defender, incomingDamage);
 
-3. 事件
-库提供了元素和反应相关的事件。
+// 获取反应加载器
+ReactionLoader loader = reactionSystem.getReactionLoader();
+```
 
-ElementAttributeEvent: 与元素属性相关的事件。
+##4. 组合系统接口
+```Java
+// 组合管理
+combinationSystem.checkAndApplyCombinations(entity);
+Collection<String> activeCombos = combinationSystem.getActiveCombinations(entity);
+combinationSystem.removeCombinationEffects(entity, "fire_aura");
 
-ElementRegisteredEvent: 当元素被注册时触发。
+// 触发效果处理
+CombinationTriggerResult attackTrigger = combinationSystem.processAttackTrigger(attacker, target);
+```
 
-ElementUnregisteredEvent: 当元素被取消注册时触发。
+5. 挂载系统接口
+```Java
+// 基础挂载
+mountSystem.applyMount(target, "mymod:shock", 10.0, 100, 0.8, "refresh");
 
-ElementValueChangedEvent: 当实体上的元素值改变时触发。
+// 高级挂载
+IElementMountSystem.AdvancedMountData advancedMount = new IElementMountSystem.AdvancedMountData(
+    "mymod:shock", 15.0, 150
+);
+advancedMount.probability = 0.9;
+advancedMount.stackBehavior = "add";
+mountSystem.applyAdvancedMount(target, advancedMount);
 
-ElementReactionEvent: 与反应相关的事件。
+// 查询挂载状态
+Map<String, MountData> activeMounts = mountSystem.getActiveMounts(entity);
+Map<String, MountStackInfo> stackInfo = mountSystem.getMountStacks(entity);
+```
 
-Pre: 在反应处理前触发，可以取消。
 
-Post: 在反应处理后触发。
+#事件时序和使用方法
+##战斗事件时序
+```Java
+// 在LivingHurtEvent中处理
+@SubscribeEvent
+public static void onLivingHurt(LivingHurtEvent event) {
+    LivingEntity attacker = (LivingEntity) event.getSource().getEntity();
+    LivingEntity target = (LivingEntity) event.getEntity();
+    
+    // 1. 处理元素反应
+    ReactionResult attackReaction = reactionSystem.processAttackReaction(attacker, target, event.getAmount());
+    ReactionResult defenseReaction = reactionSystem.processDefenseReaction(attacker, target, event.getAmount());
+    
+    // 2. 处理组合触发
+    CombinationTriggerResult comboAttack = combinationSystem.processAttackTrigger(attacker, target);
+    CombinationTriggerResult comboDefense = combinationSystem.processDefenseTrigger(attacker, target);
+    
+    // 3. 应用结果
+    applyReactionResult(event, attackReaction, defenseReaction, comboAttack, comboDefense);
+}
+```
+
+##组合检查时序
+```Java
+// 每2秒检查一次组合状态
+@SubscribeEvent  
+public static void onLivingUpdate(LivingEvent.LivingTickEvent event) {
+    if (event.getEntity().tickCount % 40 == 0) {
+        combinationSystem.checkAndApplyCombinations(event.getEntity());
+    }
+}
+```
+
+##生物生成事件
+```Java
+// 应用生物元素绑定
+@SubscribeEvent
+public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
+    if (event.getEntity() instanceof LivingEntity livingEntity) {
+        // 自动应用数据包中定义的生物绑定
+        EntitySpawnHandler.applyEntityElementBindings(livingEntity);
+    }
+}
+```
+
+#工具类使用说明
+
+##ElementHelper 工具类
+
+###快速元素绑定
+```Java
+// 为单个实体添加元素
+ElementHelper.addElementToEntity(entity, "mymod:lightning", 30.0);
+
+// 为生物类型添加默认绑定
+ElementHelper.addElementToEntityType(EntityType.ZOMBIE, "mymod:lightning", 15.0);
+
+// 批量添加多个元素
+Map<String, Double> elements = new HashMap<>();
+elements.put("mymod:lightning", 20.0);
+elements.put("mymod:storm", 10.0);
+ElementHelper.addElementsToEntityType(EntityType.SKELETON, elements);
+```
+
+###条件绑定
+```Java
+// 带条件的生物绑定
+Map<String, Object> conditions = new HashMap<>();
+conditions.put("dimension", "minecraft:the_end");
+conditions.put("time", "night");
+
+ElementHelper.addElementToEntityType(
+    EntityType.ENDERMAN, 
+    "mymod:void", 
+    25.0, 
+    true, 
+    1, 
+    conditions
+);
+```
+
+###挂载效果工具
+```Java
+// 快速挂载
+ElementHelper.applyMountEffect(target, "mymod:shock", 8.0, 80);
+
+// 高级挂载构建器
+IElementMountSystem.AdvancedMountData advancedMount = 
+    ElementHelper.createAdvancedMount("mymod:chain_lightning", 12.0, 120)
+        .withProbability(0.75)
+        .withStackBehavior("add")
+        .withMaxStacks(3)
+        .build();
+
+mountSystem.applyAdvancedMount(target, advancedMount);
+```
+
+###批量操作
+```Java
+// 批量为多个实体添加元素
+List<LivingEntity> entities = // 获取实体列表
+ElementHelper.addElementToEntities(entities, "mymod:aura", 5.0);
+
+// 查询绑定统计
+EntityElementBindingLoader.RuntimeBindingStats stats = ElementHelper.getBindingStats();
+```
+
+
+##条件和环境变量
+
+###支持的条件类型
+|字段 | 解析|
+|:----:|:----:|
+|  biome  |   生物群系 ("minecraft:desert")  |
+|  dimension |   维度 ("minecraft:the_nether")  |
+|  weather |   天气 ("rain", "clear", "thunder")|
+|  time  |时间 ("day", "night", 或范围 {"min": 12000, "max": 24000})|
+|  moon_phase  |月相 (0-7 或 {"full_moon": true})|
+|  health  |生命值 ({"min": 10.0}, {"percentage": 0.5})|
+|  difficulty |难度 ("hard")|
+|  elements |元素条件（最小值、最大值要求）|
+
+###堆叠行为类型
+|字段 | 解析|
+|:----:|:----:|
+|  refresh  |   刷新持续时间，不叠加效果 |
+|  add |   叠加效果值和持续时间 |
+|  independent|   独立计算每个挂载|
+|  max |只保留效果最强的挂载|
+
+
+#调试和开发工具
+
+##调试命令
+```text
+/elementdebug reload          # 重载所有数据
+/elementdebug checkcombinations # 检查当前组合
+/elementdebug listcombinations  # 列出所有组合
+```
+
+##客户端调试界面
+ALT+E: 切换调试界面
+
+R: 属性屏幕
+
+ALT+I: 实体检查
+
+ALT+T: 反应屏幕
