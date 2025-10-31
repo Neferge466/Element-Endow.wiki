@@ -225,7 +225,7 @@ elements=
 # 开发者接口和方法
 
 
-##1. API入口点
+## 1. API入口点
 
 ```Java
 // 初始化系统（必须在模组初始化时调用）
@@ -242,8 +242,8 @@ ElementSystemAPI.reloadAllData();
 
 ```
 
-##2. 元素系统接口
-###元素管理
+## 2. 元素系统接口
+### 元素管理
 ```Java
 // 注册新元素
 elementSystem.registerElement("mymod:lightning", "Lightning", 0.0, 0.0, 100.0);
@@ -256,14 +256,14 @@ elementSystem.enableElement("mymod:lightning");
 Collection<String> elements = elementSystem.getEnabledElements();
 boolean isManaged = elementSystem.isElementManaged("mymod:lightning");
 ```
-###实体元素操作
+### 实体元素操作
 ```Java
 // 设置/获取元素值
 elementSystem.setElementValue(entity, "mymod:lightning", 25.0);
 double value = elementSystem.getElementValue(entity, "mymod:lightning");
 boolean hasElement = elementSystem.hasElement(entity, "mymod:lightning");
 ```
-###属性系统
+### 属性系统
 ```Java
 // 属性操作
 Optional<Attribute> attribute = elementSystem.getAttributeById("mymod:lightning");
@@ -277,7 +277,7 @@ elementSystem.applyTimedAttributeModifier(entity, "mymod:lightning", modifier, 2
 ```
 
 
-##3. 反应系统接口
+## 3. 反应系统接口
 ```Java
 // 处理攻击/防御反应
 ReactionResult attackResult = reactionSystem.processAttackReaction(attacker, target, baseDamage);
@@ -287,7 +287,7 @@ ReactionResult defenseResult = reactionSystem.processDefenseReaction(attacker, d
 ReactionLoader loader = reactionSystem.getReactionLoader();
 ```
 
-##4. 组合系统接口
+## 4. 组合系统接口
 ```Java
 // 组合管理
 combinationSystem.checkAndApplyCombinations(entity);
@@ -298,7 +298,7 @@ combinationSystem.removeCombinationEffects(entity, "fire_aura");
 CombinationTriggerResult attackTrigger = combinationSystem.processAttackTrigger(attacker, target);
 ```
 
-5. 挂载系统接口
+## 5. 挂载系统接口
 ```Java
 // 基础挂载
 mountSystem.applyMount(target, "mymod:shock", 10.0, 100, 0.8, "refresh");
@@ -317,8 +317,8 @@ Map<String, MountStackInfo> stackInfo = mountSystem.getMountStacks(entity);
 ```
 
 
-#事件时序和使用方法
-##战斗事件时序
+# 事件时序和使用方法
+## 战斗事件时序
 ```Java
 // 在LivingHurtEvent中处理
 @SubscribeEvent
@@ -339,7 +339,7 @@ public static void onLivingHurt(LivingHurtEvent event) {
 }
 ```
 
-##组合检查时序
+## 组合检查时序
 ```Java
 // 每2秒检查一次组合状态
 @SubscribeEvent  
@@ -350,7 +350,7 @@ public static void onLivingUpdate(LivingEvent.LivingTickEvent event) {
 }
 ```
 
-##生物生成事件
+## 生物生成事件
 ```Java
 // 应用生物元素绑定
 @SubscribeEvent
@@ -362,11 +362,11 @@ public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
 }
 ```
 
-#工具类使用说明
+# 工具类使用说明
 
-##ElementHelper 工具类
+## ElementHelper 工具类
 
-###快速元素绑定
+### 快速元素绑定
 ```Java
 // 为单个实体添加元素
 ElementHelper.addElementToEntity(entity, "mymod:lightning", 30.0);
@@ -381,7 +381,7 @@ elements.put("mymod:storm", 10.0);
 ElementHelper.addElementsToEntityType(EntityType.SKELETON, elements);
 ```
 
-###条件绑定
+### 条件绑定
 ```Java
 // 带条件的生物绑定
 Map<String, Object> conditions = new HashMap<>();
@@ -398,7 +398,7 @@ ElementHelper.addElementToEntityType(
 );
 ```
 
-###挂载效果工具
+### 挂载效果工具
 ```Java
 // 快速挂载
 ElementHelper.applyMountEffect(target, "mymod:shock", 8.0, 80);
@@ -414,7 +414,7 @@ IElementMountSystem.AdvancedMountData advancedMount =
 mountSystem.applyAdvancedMount(target, advancedMount);
 ```
 
-###批量操作
+### 批量操作
 ```Java
 // 批量为多个实体添加元素
 List<LivingEntity> entities = // 获取实体列表
@@ -425,9 +425,9 @@ EntityElementBindingLoader.RuntimeBindingStats stats = ElementHelper.getBindingS
 ```
 
 
-##条件和环境变量
+## 条件和环境变量
 
-###支持的条件类型
+### 支持的条件类型
 |字段 | 解析|
 |:----:|:----:|
 |  biome  |   生物群系 ("minecraft:desert")  |
@@ -439,7 +439,7 @@ EntityElementBindingLoader.RuntimeBindingStats stats = ElementHelper.getBindingS
 |  difficulty |难度 ("hard")|
 |  elements |元素条件（最小值、最大值要求）|
 
-###堆叠行为类型
+### 堆叠行为类型
 |字段 | 解析|
 |:----:|:----:|
 |  refresh  |   刷新持续时间，不叠加效果 |
@@ -448,16 +448,16 @@ EntityElementBindingLoader.RuntimeBindingStats stats = ElementHelper.getBindingS
 |  max |只保留效果最强的挂载|
 
 
-#调试和开发工具
+# 调试和开发工具
 
-##调试命令
+## 调试命令
 ```text
 /elementdebug reload          # 重载所有数据
 /elementdebug checkcombinations # 检查当前组合
 /elementdebug listcombinations  # 列出所有组合
 ```
 
-##客户端调试界面
+## 客户端调试界面
 ALT+E: 切换调试界面
 
 R: 属性屏幕
