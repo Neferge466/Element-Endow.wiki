@@ -2,12 +2,12 @@ ElementEndow 库 - 开发者文档
 ElementEndow 是一个为Minecraft添加元素属性和反应系统的模组。现在它已被重构为一个库模组，允许其他开发者轻松创建扩展或将元素系统集成到自己的模组中。
 
 可以在config/element_endow_elements.properties文件中自行添加和修改元素
-
-Element Endow Configuration
-Add elements in format: modid:element_name
+```text
+# Element Endow Configuration
+# Add elements in format: modid:element_name
 elements=
-
-添加注册的元素会自动注册对应的attribute，在游戏中使用/attribute指令即可查询。
+```
+添加的元素会自动注册对应的 Attribute，在游戏中使用/attribute指令即可查询。
 
 模组为玩家和livingentity实体自动添加上注册的元素attributes。可以随意对这些实体的相关attributes进行修改测试。
 
@@ -20,13 +20,13 @@ elements=
 核心管理系统，负责元素注册、属性管理和子系统协调。
 
 ## 反应系统 (IElementReactionSystem)
-处理元素间的反应效果。
+处理元素间的瞬时反应效果，包括攻击和防御时的元素交互。
 
 ## 组合系统 (IElementCombinationSystem)
-管理元素组合产生的持续效果。
+管理元素组合产生的持续效果，根据实体当前元素状态激活特定组合。
 
 ## 挂载系统 (IElementMountSystem)
-处理临时元素附着效果。
+处理临时元素附着效果，支持普通挂载和高级挂载（含堆叠、缩放、衰减机制）。
 
 ---
 
@@ -43,17 +43,23 @@ elements=
 {
   "id": "fire_water_reaction",
   "elementA": "element_endow:fire",
-  "elementB": "element_endow:water", 
+  "elementB": "element_endow:water",
   "priority": 1,
   "conditions": {
     "attackerConditions": {
       "biome": "minecraft:desert",
       "elements": [
         {"element": "element_endow:fire", "min_value": 10.0}
+      ],
+      "element_percentages": [
+        {"element": "element_endow:fire", "min": 50.0, "max": 100.0}
       ]
     },
     "targetConditions": {
-      "health": {"max": 0.5}
+      "health": {"max": 0.5},
+      "element_percentages": [
+        {"element": "element_endow:water", "min": 30.0, "max": 70.0}
+      ]
     }
   },
   "attackEntry": {
@@ -78,6 +84,17 @@ elements=
       }
     ]
   },
+  "defenseEntry": {
+    "defenseMultiplier": 0.8,
+    "damageReduction": 3.0,
+    "selfEffects": [
+      {
+        "effect": "minecraft:regeneration",
+        "duration": 60,
+        "amplifier": 0
+      }
+    ]
+  },
   "mountData": {
     "elementId": "element_endow:steam",
     "amount": 15.0,
@@ -85,20 +102,20 @@ elements=
     "probability": 0.8
   },
   "advancedMountData": {
-    "elementId": "element_endow:steam",
-    "baseAmount": 10.0,
+    "elementId": "element_endow:superheated_steam",
+    "baseAmount": 20.0,
     "baseDuration": 200,
-    "probability": 1.0,
+    "probability": 0.6,
     "stackBehavior": "add",
-    "maxStacks": 3,
+    "maxStacks": 5,
     "scaling": {
       "type": "linear",
       "factor": 0.5,
       "basedOn": "stacks"
     },
     "decay": {
-      "type": "linear", 
-      "rate": 0.01,
+      "type": "exponential",
+      "rate": 0.02,
       "decayStart": 100
     }
   }
@@ -111,8 +128,9 @@ elements=
 |  elementA/elementB |   参与反应的两种元素ID  |
 |  priority |   优先级，数值高的优先处理  |
 |  conditions  |   触发条件  |
-|  attackerConditions  |   攻击者条件  |
-|  targetConditions  |   目标条件  |
+|  conditions.attackerConditions  |   攻击者条件  |
+|  conditions.targetConditions  |   目标条件  |
+|  conditions.worldConditions  |   世界条件  |
 |  attackEntry/defenseEntry  |   攻击/防御效果  |
 |  ...  |   伤害乘数、额外伤害、伤害减免|
 |  ...  |   目标/自身状态效果  |
