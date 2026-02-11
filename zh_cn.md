@@ -770,7 +770,7 @@ public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
 
 ## Jade集成
 
-ElementEndow 集成了 Jade (HWYLA) 模组，在实体悬停提示中显示：
+ElementEndow 集成了 Jade 模组，在实体悬停提示中显示：
 - 当前激活的元素值
 - 激活的组合效果
 - 当前挂载状态
