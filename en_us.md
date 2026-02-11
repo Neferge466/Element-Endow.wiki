@@ -772,7 +772,7 @@ Element percentage conditions allow conditional checks based on an element's pro
 
 ## Jade Integration
 
-ElementEndow integrates with Jade (HWYLA) mod to display in entity hover tooltips:
+ElementEndow integrates with Jade mod to display in entity hover tooltips:
 - Currently active element values
 - Active combination effects
 - Current mount status
