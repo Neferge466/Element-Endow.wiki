@@ -1,364 +1,343 @@
-# Element Endow KubeJS 集成文档
-基本完成，但是未上传对应版本，组合和反应无法正确显示在overlay中，也没有正确的生命周期，待加载机制修复后再继续完成。
-## 目录
-- [概述](#概述)
-- [事件系统](#事件系统)
-- [构建器系统](#构建器系统)
-- [条件系统](#条件系统)
-- [API参考](#api参考)
+# ElementEndow KubeJS 集成文档
 
-## 概述
+本文档详细说明如何在 KubeJS 脚本中使用 ElementEndow 库模组提供的 API 动态创建元素反应、组合及挂载效果。通过 KubeJS，您可以在不编写 Java 代码的情况下，实时注册、修改或移除运行时数据。
 
-Element Endow KubeJS 集成提供了一个脚本接口，允许玩家通过KubeJS脚本自定义元素系统的行为。通过事件监听器和构建器模式，可以创建复杂的元素效果、组合和反应。
+---
 
-### 主要特性
-- **事件驱动**：响应游戏中的各种交互
-- **构建器模式**：链式调用创建复杂效果
-- **条件系统**：基于环境、实体状态的条件判断
-- **类型安全**：编译时类型检查
+## 📦 安装要求
 
-## 事件系统
+- Minecraft 1.20.1 
+- KubeJS （Forge）
+- ElementEndow （已内置 KubeJS 集成）
 
-### ItemInteractionEventJS (物品交互事件)
 
-**触发时机**：当玩家使用物品进行攻击、右键点击等交互时触发。
+---
 
-**事件变量**：
-```javascript
-event.player        // 玩家实体 (Player)
-event.target        // 目标实体 (LivingEntity，可能为null)
-event.item          // 使用的物品 (ItemStack)
-event.interactionType // 交互类型 (ATTACK, USE_SELF, USE_TARGET等)
-```
+## 🌐 全局 API 对象
 
-**交互类型**：
-- `ATTACK` - 攻击实体
-- `USE_SELF` - 对自己使用物品
-- `USE_TARGET` - 对目标实体使用物品
-- `RIGHT_CLICK` - 右键点击
-- `LEFT_CLICK` - 左键点击
-- `SNEAK_USE` - 潜行时使用
-
-**方法**：
-```javascript
-// 应用元素效果到主要实体
-event.applyEffect(elementEffectBuilder)
-
-// 应用元素效果到目标实体
-event.applyEffectToTarget(elementEffectBuilder)
-
-// 应用挂载效果到目标实体
-event.applyMountToTarget(mountEffectBuilder)
-
-// 条件应用效果
-event.applyEffectIf(elementEffectBuilder, condition)
-event.applyEffectWithChance(elementEffectBuilder, probability)
-
-// 取消事件
-event.setCancelled(true)
-```
-
-### ElementCombinationEventJS (元素组合事件)
-
-**触发时机**：当实体上的元素组合状态发生变化时触发。
-
-**事件变量**：
-```javascript
-event.entity              // 实体 (LivingEntity)
-event.combinationId       // 组合ID (String)
-event.activeCombinations  // 激活的组合列表 (Collection<String>)
-event.eventType           // 事件类型 (ACTIVATED, DEACTIVATED, UPDATED, TRIGGERED)
-event.target              // 目标实体 (对于触发事件，可能为null)
-```
-
-**事件类型**：
-- `ACTIVATED` - 组合激活
-- `DEACTIVATED` - 组合失效
-- `UPDATED` - 组合更新
-- `TRIGGERED` - 组合触发
-
-**方法**：
-```javascript
-// 检查组合状态
-event.hasCombination(combinationId)
-event.getActiveCombinationCount()
-
-// 组合操作
-event.applyCombination(combinationBuilder)
-event.removeCombination(combinationId)
-event.recheckCombinations()
-
-// 条件执行
-event.ifCombinationActive(combinationId, action)
-event.ifCombinationCount(min, max, action)
-```
-
-### ElementReactionEventJS (元素反应事件)
-
-**触发时机**：当元素之间发生反应时触发。
-
-**事件变量**：
-```javascript
-event.entity        // 实体 (LivingEntity)
-event.otherEntity   // 另一个实体 (LivingEntity)
-event.reactionId    // 反应ID (String)
-event.elementA      // 元素A (String)
-event.elementB      // 元素B (String)
-event.reactionResult // 反应结果 (ReactionResult)
-event.baseDamage    // 基础伤害 (double)
-```
-
-**方法**：
-```javascript
-// 修改反应结果
-event.modifyDamageMultiplier(multiplier)
-event.modifyDefenseMultiplier(multiplier)
-event.addExtraDamage(damage)
-event.addDamageReduction(reduction)
-event.setBaseDamage(damage)
-
-// 自定义反应
-event.applyCustomReaction(reactionBuilder)
-event.preventDefault()
-
-// 工具方法
-event.getEstimatedDamage()
-event.involvesElement(elementId)
-```
-
-### EntityElementEventJS (实体元素事件)
-
-**触发时机**：当实体元素值发生变化时触发。
-
-**事件变量**：
-```javascript
-event.entity        // 实体 (LivingEntity)
-event.elementId     // 元素ID (String)
-event.oldValue      // 旧值 (double)
-event.newValue      // 新值 (double)
-event.changeAmount  // 变化量 (double)
-event.eventType     // 事件类型 (VALUE_CHANGED, ELEMENT_ADDED等)
-```
-
-**事件类型**：
-- `VALUE_CHANGED` - 元素值变化
-- `ELEMENT_ADDED` - 元素添加
-- `ELEMENT_REMOVED` - 元素移除
-- `THRESHOLD_REACHED` - 达到阈值
-
-**方法**：
-```javascript
-// 元素值操作
-event.setNewValue(value)
-event.addValue(amount)
-event.resetValue()
-event.clampValue(min, max)
-
-// 条件执行
-event.ifValueIncreased(action)
-event.ifValueDecreased(action)
-event.ifAboveThreshold(threshold, action)
-event.ifBelowThreshold(threshold, action)
-event.ifChangeAmount(minChange, maxChange, action)
-```
-
-## 构建器系统
-
-### ElementEffectBuilder (元素效果构建器)
-
-用于直接修改实体的基础元素值。
-
-**创建方式**：`ElementEndow.elementEffect()`
-
-**方法**：
-```javascript
-// 基础操作
-.set(elementId, value)        // 设置元素值
-.add(elementId, amount)       // 增加元素值
-.multiply(elementId, multiplier) // 乘以元素值
-.reset(elementId)             // 重置元素值
-
-// 高级操作
-.modify(elementId, modifierFunction) // 自定义修改函数
-
-// 配置
-.withProbability(probability) // 应用概率
-.withPreAction(action)        // 前置动作
-.withPostAction(action)       // 后置动作
-.withCondition(condition)     // 应用条件
-```
-
-### MountEffectBuilder (挂载效果构建器)
-
-用于创建临时挂载效果，会自动清除。
-
-**创建方式**：`ElementEndow.mountEffect()`
-
-**方法**：
-```javascript
-// 基础配置
-.element(elementId)           // 元素类型
-.amount(amount)               // 效果量
-.duration(ticks)              // 持续时间
-.probability(probability)     // 触发概率
-.stackBehavior(behavior)      // 堆叠行为
-.maxStacks(maxStacks)         // 最大堆叠数
-
-// 高级配置
-.withScaling(type, factor, basedOn) // 缩放配置
-.withDecay(type, rate, decayStart)  // 衰减配置
-
-// 回调
-.onApply(action)              // 应用时回调
-.onExpire(action)             // 过期时回调
-```
-
-**堆叠行为**：
-- `refresh` - 刷新持续时间
-- `add` - 叠加效果量
-- `independent` - 独立堆叠
-- `max` - 取最大值
-
-### CombinationBuilder (组合构建器)
-
-用于创建元素组合配置。
-
-**创建方式**：`ElementEndow.combination()`
-
-**方法**：
-```javascript
-// 基础配置
-.id(combinationId)            // 组合ID
-.requires(elementIds...)      // 必需元素
-.forbids(elementIds...)       // 禁止元素
-.minValue(elementId, value)   // 最小元素值
-
-// 条件配置
-.condition(conditionType, value) // 通用条件
-.biome(biomeIds...)           // 生物群系条件
-.dimension(dimensionIds...)   // 维度条件
-.weather(weather)             // 天气条件
-.timeOfDay(time)              // 时间条件
-
-// 效果配置
-.addAttributeEffect(attribute, operation, value) // 属性效果
-.addStatusEffect(effect, duration, amplifier)    // 状态效果
-.addAttackTrigger(triggerEffect)                 // 攻击触发
-.addDefenseTrigger(triggerEffect)                // 防御触发
-
-// 回调配置
-.onActivate(callback)         // 激活回调
-.onDeactivate(callback)       // 失效回调
-
-// 构建
-.register()                   // 注册组合
-```
-
-### ReactionBuilder (反应构建器)
-
-用于创建元素反应配置。
-
-**创建方式**：`ElementEndow.reaction()`
-
-**方法**：
-```javascript
-// 基础配置
-.id(reactionId)               // 反应ID
-.between(elementA, elementB)  // 反应元素
-.priority(priority)           // 优先级
-
-// 条件配置
-.attackerCondition(conditionType, value) // 攻击者条件
-.targetCondition(conditionType, value)    // 目标条件
-.worldCondition(conditionType, value)     // 世界条件
-
-// 效果配置
-.attackEffect(reactionEntry)  // 攻击效果
-.defenseEffect(reactionEntry) // 防御效果
-.mountEffect(elementId, amount, duration) // 挂载效果
-.advancedMount(mountData)     // 高级挂载
-
-// 回调配置
-.onTrigger(callback)          // 触发回调
-
-// 构建
-.register()                   // 注册反应
-```
-
-## 条件系统
-
-### ConditionContext (条件上下文)
-
-提供丰富的条件判断功能。
-
-**创建方式**：`ElementEndow.conditionContext(entity)`
-
-**实体条件方法**：
-```javascript
-// 生命值条件
-.healthAbove(threshold)       // 生命值高于
-.healthBelow(threshold)       // 生命值低于
-.healthPercentageAbove(percentage) // 生命值百分比高于
-
-// 元素条件
-.hasElement(elementId)        // 拥有元素
-.elementValueAbove(elementId, threshold) // 元素值高于
-.elementValueBelow(elementId, threshold) // 元素值低于
-.hasActiveCombination(combinationId) // 激活组合
-```
-
-**世界条件方法**：
-```javascript
-.isDay()                      // 是白天
-.isNight()                    // 是夜晚
-.isRaining()                  // 正在下雨
-.isThundering()               // 正在雷雨
-.inDimension(dimensionId)     // 在指定维度
-.inBiome(biomeId)             // 在指定生物群系
-```
-
-**复合条件方法**：
-```javascript
-.and(conditions...)           // 与条件
-.or(conditions...)            // 或条件
-.not(condition)               // 非条件
-```
-
-**评估方法**：
-```javascript
-.evaluate(condition)          // 评估单个条件
-.evaluateAll(conditions...)   // 评估所有条件
-.evaluateAny(conditions...)   // 评估任一条件
-```
-
-## API参考
-
-### 全局API
+在 KubeJS 脚本中，可通过 `ElementEndow` 全局变量访问所有 API 方法。
 
 ```javascript
-// 构建器创建
-ElementEndow.elementEffect()
-ElementEndow.mountEffect()
-ElementEndow.combination()
-ElementEndow.reaction()
-ElementEndow.triggerEffect()
-ElementEndow.reactionEntry()
+// ElementEndow 全局对象
+ElementEndow.createCombination(id);          // 创建组合构建器
+ElementEndow.createReaction(id, elementA, elementB); // 创建反应构建器
+ElementEndow.createAdvancedMountBuilder(elementId, baseAmount, baseDuration); // 创建高级挂载构建器
 
-// 条件创建
-ElementEndow.conditionContext(entity)
-ElementEndow.healthAbove(threshold)
-ElementEndow.healthBelow(threshold)
-ElementEndow.hasElement(elementId)
-ElementEndow.elementValueAbove(elementId, threshold)
-ElementEndow.inDimension(dimensionId)
-ElementEndow.inBiome(biomeId)
-ElementEndow.isDay()
-ElementEndow.isNight()
+ElementEndow.clearAllRuntimeData();          // 清空所有运行时注册的反应和组合
+ElementEndow.reload();                      // 重新加载数据包数据（保留运行时数据）
 
-// 工具函数
-ElementEndow.isElementRegistered(elementId)
-ElementEndow.getElementValue(entity, elementId)
-ElementEndow.setElementValue(entity, elementId, value)
-ElementEndow.applyMount(target, elementId, amount, duration, probability)
+ElementEndow.getRuntimeCombinationCount();  // 获取当前运行时组合数量
+ElementEndow.getRuntimeReactionCount();     // 获取当前运行时反应数量
+ElementEndow.getTotalCombinationCount();    // 获取总组合数（数据包 + 运行时）
+ElementEndow.getTotalReactionCount();       // 获取总反应数（数据包 + 运行时）
 ```
 
+---
+
+## 🔧 组合构建器 (CombinationBuilder)
+
+用于动态创建元素组合，支持持续效果、触发效果及挂载。
+
+### 1. 基础设置
+
+```javascript
+let combo = ElementEndow.createCombination("mymod:fire_aura")
+    .requires("element_endow:fire", "element_endow:heat")   // 必需元素
+    .forbids("element_endow:water", "element_endow:ice")   // 禁止元素
+    .minValue("element_endow:fire", 20.0)                  // 元素最低值
+    .minValue("element_endow:heat", 15.0);
+```
+
+### 2. 激活条件
+
+支持与数据包相同的条件字段。
+
+```javascript
+// 单一条件
+combo.conditions({
+    dimension: "minecraft:the_nether",
+    time: "day"
+});
+
+// 元素百分比条件
+combo.elementPercentage("element_endow:fire", 40.0, 60.0, false);  // min, max, allowZero
+combo.elementExactPercentage("element_endow:air", 30.0, true);
+combo.elementDominance("element_endow:fire", 50.0);               // 主导元素（≥50%）
+combo.elementMinor("element_endow:water", 20.0);                 // 次要元素（≤20%）
+
+// 批量百分比条件
+combo.elementPercentages({
+    "element_endow:fire": { min: 40, max: 60 },
+    "element_endow:lightning": { exact: 30 }
+});
+
+// 元素平衡条件（所有指定元素百分比差值在 tolerance 内）
+combo.elementBalance(["element_endow:fire", "element_endow:ice"], 5.0);
+```
+
+### 3. 持续效果
+
+```javascript
+// 属性修饰符（持续存在）
+combo.addAttributeEffect("minecraft:generic.attack_damage", 3.0, "add");
+combo.addAttributeEffect("minecraft:generic.attack_speed", 0.1, "multiply_total");
+
+// 状态效果（持续施加）
+combo.addStatusEffect("minecraft:fire_resistance", 100, 0);  // effect, duration, amplifier
+```
+
+### 4. 触发效果（攻击/防御）
+
+```javascript
+// 攻击触发
+combo.attackTrigger()
+    .damageMultiplier(1.3)
+    .extraDamage(3.0)
+    .probability(0.7)
+    .addTargetEffect("minecraft:wither", 80, 0)
+    .addSelfEffect("minecraft:strength", 100, 1)
+    .addTargetAttributeModifier("minecraft:generic.movement_speed", "multiply_total", -0.2, 200)
+    .addMountApplication("element_endow:ember", 8.0, 120, 0.4);   // 普通挂载
+
+// 防御触发
+combo.defenseTrigger()
+    .defenseMultiplier(0.7)
+    .damageReduction(5.0)
+    .probability(0.5)
+    .addSelfEffect("minecraft:regeneration", 60, 1)
+    .addAdvancedMountApplication(advancedMount);                 // 高级挂载（需预先构建）
+```
+
+**触发效果支持的方法：**
+
+| 方法 | 参数 | 说明 |
+|------|------|------|
+| `damageMultiplier(mult)` | double | 伤害乘数 |
+| `defenseMultiplier(mult)` | double | 防御乘数 |
+| `extraDamage(damage)` | double | 额外伤害 |
+| `damageReduction(reduction)` | double | 伤害减免 |
+| `probability(prob)` | double (0-1) | 触发概率 |
+| `addTargetEffect(effect, duration, amplifier)` | String, int, int | 对目标施加状态效果 |
+| `addSelfEffect(effect, duration, amplifier)` | String, int, int | 对自身施加状态效果 |
+| `addTargetAttributeModifier(attr, op, value, duration)` | String, String, double, int | 对目标施加属性修饰符 |
+| `addSelfAttributeModifier(attr, op, value, duration)` | String, String, double, int | 对自身施加属性修饰符 |
+| `addMountApplication(element, amount, duration, probability)` | String, double, int, double | 添加普通挂载 |
+| `addAdvancedMountApplication(advancedMount)` | AdvancedMountData | 添加高级挂载 |
+
+### 5. 挂载效果（直接添加至触发效果）
+
+除了在触发器中添加，您也可以直接将挂载添加到组合的触发列表：
+
+```javascript
+// 攻击触发挂载
+combo.addAttackMount("element_endow:ember", 8.0, 120, 0.4);
+combo.addAttackAdvancedMount(advancedMount);
+
+// 防御触发挂载
+combo.addDefenseMount("element_endow:water", 5.0, 100, 0.6);
+combo.addDefenseAdvancedMount(advancedMount);
+```
+
+### 6. 注册组合
+
+```javascript
+let success = combo.register();
+if (success) console.log("组合注册成功！");
+```
+
+---
+
+## ⚡ 反应构建器 (ReactionBuilder)
+
+用于动态创建元素反应，支持攻击/防御效果、挂载及条件。
+
+### 1. 基础设置
+
+```javascript
+let reaction = ElementEndow.createReaction("mymod:overcharge", "element_endow:lightning", "element_endow:fire")
+    .priority(10);   // 优先级（可选）
+```
+
+### 2. 攻击/防御效果
+
+```javascript
+// 攻击效果
+reaction.attackMultiplier(1.5)
+    .attackExtraDamage(5.0)
+    .addAttackTargetEffect("minecraft:slowness", 100, 1)
+    .addAttackSelfEffect("minecraft:speed", 200, 0);
+
+// 防御效果
+reaction.defenseMultiplier(0.8)
+    .defenseReduction(3.0)
+    .addDefenseTargetEffect("minecraft:weakness", 60, 0)
+    .addDefenseSelfEffect("minecraft:resistance", 80, 0);
+```
+
+### 3. 挂载效果
+
+```javascript
+// 普通挂载
+reaction.withMount("element_endow:steam", 15.0, 300, 0.8);
+
+// 高级挂载（直接传入构建好的对象）
+let advMount = ElementEndow.createAdvancedMountBuilder("element_endow:plasma", 12.0, 180)
+    .withProbability(0.6)
+    .withStackBehavior("add")
+    .withMaxStacks(3)
+    .build();
+reaction.withAdvancedMount(advMount);
+
+// 快捷方式（自动创建高级挂载）
+reaction.withAdvancedMount("element_endow:shock", 10.0, 200);
+reaction.withAdvancedMount("element_endow:shock", 10.0, 200, 0.9, "add", 5); // 完整参数
+```
+
+### 4. 反应条件
+
+支持为攻击者、目标添加条件。
+
+```javascript
+// 攻击者元素百分比条件
+reaction.attackerElementPercentage("element_endow:fire", 50.0, 100.0);
+reaction.attackerElementDominance("element_endow:fire", 60.0);   // 主导
+reaction.attackerElementMinor("element_endow:water", 30.0);      // 次要
+
+// 目标元素百分比条件
+reaction.targetElementPercentage("element_endow:water", 20.0, 80.0);
+reaction.targetElementMinor("element_endow:ice", 10.0);
+
+// 攻击者元素平衡条件
+reaction.attackerElementBalance(["element_endow:fire", "element_endow:lightning"], 5.0);
+```
+
+您也可以手动构造 `conditions` 对象（与数据包结构一致），但目前构建器未提供直接设置全部条件的方法，建议使用上述百分比专用方法。
+
+### 5. 注册反应
+
+```javascript
+let success = reaction.register();
+```
+
+---
+
+## 🧱 高级挂载构建器 (AdvancedMountBuilder)
+
+用于创建复杂的高级挂载配置，可独立构建后用于反应或组合。
+
+```javascript
+let advMount = ElementEndow.createAdvancedMountBuilder("mymod:plasma", 12.0, 180)
+    .withProbability(0.7)                     // 触发概率
+    .withStackBehavior("add")                // 堆叠行为
+    .withMaxStacks(5)                       // 最大堆叠层数
+    .withScaling("linear", 0.5, "stacks")   // 缩放类型、因子、基于属性
+    .withDecay("exponential", 0.02, 100)    // 衰减类型、速率、开始时间
+    .build();                               // 生成 AdvancedMountData 对象
+```
+
+**方法说明：**
+
+| 方法 | 参数 | 默认值 | 描述 |
+|------|------|--------|------|
+| `withProbability(prob)` | double | 1.0 | 触发概率 |
+| `withStackBehavior(behavior)` | String | "refresh" | 堆叠行为（refresh/add/independent/max） |
+| `withMaxStacks(max)` | int | 1 | 最大堆叠层数 |
+| `withScaling(type, factor, basedOn)` | String, double, String | null | 缩放配置 |
+| `withDecay(type, rate, decayStart)` | String, double, int | null | 衰减配置 |
+| `build()` | - | - | 返回 `IElementMountSystem.AdvancedMountData` 对象 |
+
+**缩放类型 (type):** `"linear"`, `"exponential"`, `"logarithmic"`  
+**基于属性 (basedOn):** `"stacks"`, `"time"`, `"element_value"`  
+**衰减类型 (type):** `"none"`, `"linear"`, `"exponential"`
+
+---
+
+## 📋 其他 API 方法
+
+```javascript
+// 清空所有运行时数据（组合和反应）
+ElementEndow.clearAllRuntimeData();
+
+// 重新加载数据包数据（保留运行时数据）
+ElementEndow.reload();
+
+// 获取运行时组合/反应数量
+let runtimeCombos = ElementEndow.getRuntimeCombinationCount();
+let runtimeReactions = ElementEndow.getRuntimeReactionCount();
+
+// 获取总数量（数据包+运行时）
+let totalCombos = ElementEndow.getTotalCombinationCount();
+let totalReactions = ElementEndow.getTotalReactionCount();
+```
+
+---
+
+## 🧪 完整示例脚本
+
+以下是一个完整的 KubeJS 脚本示例，展示了组合、反应、高级挂载的创建与注册。
+
+```javascript
+// element_endow_example.js (放置于 kubejs/server_scripts 或 startup_scripts)
+
+// 1. 构建高级挂载对象
+let plasmaMount = ElementEndow.createAdvancedMountBuilder("mymod:plasma", 15.0, 200)
+    .withProbability(0.8)
+    .withStackBehavior("add")
+    .withMaxStacks(4)
+    .withScaling("linear", 0.4, "stacks")
+    .withDecay("linear", 0.01, 50)
+    .build();
+
+// 2. 创建组合 "元素狂暴"
+ElementEndow.createCombination("mymod:elemental_fury")
+    .requires("element_endow:fire", "element_endow:lightning")
+    .forbids("element_endow:water")
+    .minValue("element_endow:fire", 25.0)
+    .minValue("element_endow:lightning", 15.0)
+    .conditions({
+        dimension: "minecraft:the_nether",
+        time: "day"
+    })
+    .elementPercentage("element_endow:fire", 40.0, 60.0, false)
+    .addAttributeEffect("minecraft:generic.attack_damage", 4.0, "add")
+    .addStatusEffect("minecraft:fire_resistance", 100, 0)
+    .attackTrigger()
+        .damageMultiplier(1.3)
+        .extraDamage(3.0)
+        .probability(0.7)
+        .addTargetEffect("minecraft:wither", 80, 0)
+        .addMountApplication("element_endow:ember", 8.0, 120, 0.4)
+        .addAdvancedMountApplication(plasmaMount)
+    .defenseTrigger()
+        .defenseMultiplier(0.7)
+        .damageReduction(5.0)
+        .probability(0.5)
+        .addSelfEffect("minecraft:regeneration", 60, 1)
+    .register();
+
+// 3. 创建反应 "过载"
+ElementEndow.createReaction("mymod:overcharge", "element_endow:lightning", "element_endow:fire")
+    .priority(5)
+    .attackMultiplier(1.5)
+    .attackExtraDamage(6.0)
+    .addAttackTargetEffect("minecraft:slowness", 100, 2)
+    .addAttackSelfEffect("minecraft:speed", 200, 1)
+    .defenseMultiplier(0.7)
+    .defenseReduction(4.0)
+    .withAdvancedMount(plasmaMount)
+    .attackerElementDominance("element_endow:lightning", 60.0)
+    .targetElementMinor("element_endow:water", 30.0)
+    .register();
+
+console.log("ElementEndow KubeJS 示例脚本执行完毕！");
+```
+
+---
+
+## ⚠️ 注意事项
+
+1. **运行时数据生命周期**：通过 KubeJS 注册的组合/反应仅在游戏会话期间有效。
+2. **元素必须已注册**：在添加条件、挂载或反应时，引用的元素 ID 必须已经通过配置文件或 Java 代码注册，否则注册将失败。
+3. **条件字段有效性**：条件中的键名需与数据包规范一致，构建器方法已封装常用条件，直接使用即可。
+4. **高级挂载对象可复用**：一个 `AdvancedMountData` 实例可同时用于多个反应或组合。
+5. **优先级**：反应优先级仅在同一次战斗事件中决定处理顺序，数值越大越先处理。
